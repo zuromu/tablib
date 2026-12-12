@@ -747,7 +747,12 @@ class Dataset:
     def stack(self, other):
         """Stack two :class:`Dataset` instances together by
         joining at the row level, and return new combined
-        ``Dataset`` instance."""
+        ``Dataset`` instance.
+
+        When both datasets have headers, the columns of ``other``
+        are matched to those of ``self`` by name, so a different
+        column order does not move values under the wrong header.
+        """
 
         if not isinstance(other, Dataset):
             raise TypeError("'other' must be a Dataset instance")
@@ -760,6 +765,18 @@ class Dataset:
 
         rows_to_stack = list(_dset._data)
         other_rows = list(other._data)
+
+        if self.headers and other.headers and list(self.headers) != list(other.headers):
+            try:
+                order = [list(other.headers).index(header) for header in self.headers]
+            except ValueError:
+                raise InvalidDimensions(
+                    "Both Datasets must have the same headers to be stacked"
+                ) from None
+            other_rows = [
+                Row([row[index] for index in order], tags=row.tags)
+                for row in other_rows
+            ]
 
         rows_to_stack.extend(other_rows)
         _dset._data = rows_to_stack

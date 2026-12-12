@@ -19,7 +19,7 @@ from openpyxl.reader.excel import load_workbook
 
 import tablib
 from tablib.core import Row, detect_format
-from tablib.exceptions import UnsupportedFormat
+from tablib.exceptions import InvalidDimensions, UnsupportedFormat
 from tablib.formats import registry
 
 try:
@@ -497,6 +497,24 @@ class TablibTestCase(BaseTestCase):
             original_data = self.founders[column]
             expected_data = original_data + original_data
             self.assertEqual(row_stacked[column], expected_data)
+
+    def test_row_stacking_reorders_columns_by_header(self):
+        """Row stacking keeps values under their own header."""
+        left = tablib.Dataset(("pen", 3), headers=["item", "price"])
+        right = tablib.Dataset((5, "pencil"), headers=["price", "item"])
+
+        row_stacked = left.stack(right)
+
+        self.assertEqual(row_stacked.headers, ["item", "price"])
+        self.assertEqual(row_stacked.dict[-1], {"item": "pencil", "price": 5})
+
+    def test_row_stacking_rejects_mismatched_headers(self):
+        """Row stacking with different headers raises InvalidDimensions."""
+        left = tablib.Dataset(("pen", 3), headers=["item", "price"])
+        right = tablib.Dataset(("pencil", 5), headers=["name", "cost"])
+
+        with self.assertRaises(InvalidDimensions):
+            left.stack(right)
 
     def test_column_stacking(self):
         """Column stacking"""
