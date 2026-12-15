@@ -164,7 +164,10 @@ class ODSFormat:
             if value is None:
                 return ''
             if value_type == 'float':
-                return float(value)
+                try:
+                    return int(value)
+                except ValueError:
+                    return float(value)
             if value_type == 'date':
                 return convert_date(value)
             return value  # Any other type default to 'string'

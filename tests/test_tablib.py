@@ -1276,6 +1276,14 @@ class ODSTests(BaseTestCase):
         self.assertEqual(data.dict[0]['None'], '')
         self.assertEqual(data.dict[0]['empty'], '')
 
+    def test_ods_export_import_large_integers(self):
+        ids = [2**53, 2**53 + 1]
+        data.extend([(n,) for n in ids])
+        data.headers = ('id',)
+        _ods = data.ods
+        loaded = tablib.Dataset().load(_ods, format='ods')
+        self.assertEqual(loaded['id'], ids)
+
     def test_ods_export_import_boolean(self):
         data.append(('alice', True))
         data.append(('bob', False))
