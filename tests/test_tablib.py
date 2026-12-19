@@ -2016,6 +2016,22 @@ class DBFTests(BaseTestCase):
         fmt = registry.get_format('dbf')
         self.assertEqual(('dbf',), fmt.extensions)
 
+    def test_dbf_export_import_non_ascii(self):
+        """Non-ASCII text must not shift the following DBF fields."""
+        data = tablib.Dataset(headers=['word', 'city', 'k'])
+        data.append(('Ελλάδα', 'Αθήνα', 'x'))
+        data.append(('España', 'Madrid', 'y'))
+        data.append(('é' * 79 + 'x', 'tail', 'z'))
+
+        imported = tablib.Dataset().load(data.export('dbf'), 'dbf')
+
+        self.assertEqual(imported.headers, ['WORD', 'CITY', 'K'])
+        self.assertEqual(imported[0], ('Ελλάδα', 'Αθήνα', 'x'))
+        self.assertEqual(imported[1], ('España', 'Madrid', 'y'))
+        # An 80-byte field holds 40 two-byte characters; the next field
+        # keeps its own value.
+        self.assertEqual(imported[2], ('é' * 40, 'tail', 'z'))
+
 
 class JiraTests(BaseTestCase):
     def test_jira_export(self):
